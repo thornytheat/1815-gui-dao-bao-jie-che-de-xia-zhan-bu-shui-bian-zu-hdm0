@@ -1,0 +1,14 @@
+wash_TITLE = '轨道保洁车地下站补水编组'
+wash_ROLE = '地铁夜班保洁调度'
+wash_DOCUMENT = '保洁车补水计划单'
+wash_OUTCOME = '下轮清洗用水'
+wash_UNIT = '升'
+wash_ACTION = '分派站内补水'
+wash_HOLD = '挂起消杀未结束车'
+wash_BASE_CAPACITY = 260
+wash_CAPACITY_LABEL = '站点余水升数'
+wash_AREA_NAMES = ('端站组', '枢纽组', '区间组')
+wash_BRIEF = '补水编组以站点剩水为上限，消杀与客流冲突时调度员另行确认。'
+wash_FIELDS = (('platform_area', '站台开放面积档', '3', '34'), ('clean_passes', '预计往返次数', '1', '12'), ('prior_liters', '上次剩水', '5', '53'), ('footfall', '客流峰级', '2', '39'))
+wash_ALGORITHM = 'seasonal'
+wash_CLASSIFICATION = False
