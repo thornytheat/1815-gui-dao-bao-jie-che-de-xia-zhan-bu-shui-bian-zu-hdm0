@@ -5,6 +5,7 @@ const statusLabels = {scheduled:'已排入',manual:'人工复核',waiting:'等�
 const reasonLabels = {AREA_UNAVAILABLE:'分区暂停',CAPACITY_SHORTFALL:'容量不足',BELOW_ACTION_THRESHOLD:'低于处置阈值',
   CAPACITY_RESERVED:'已预留容量',OUTSIDE_READING_ENVELOPE:'读数超出适用范围',AREA_WITHOUT_HISTORY:'分区缺少历史',
   OUTSIDE_TRAINING_SUPPORT:'超出训练支持',CALIBRATION_REVIEW:'校准样本不足'};
+const calibrationSourceLabels = {ORIGINAL:'沿用原校准',LOCAL:'本区实耗修正',BORROWED:'借用别区实耗'};
 const numbers = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
 let catalog, active, selected = '', revision = 0, serial = 0, operatorKey = '', ready = false;
 
@@ -53,11 +54,16 @@ function table(headers, values) {
 }
 function renderModel() {
   const {evidence}=active;
-  const {validation,calibration,shift}=evidence;
+  const {validation,calibration,shift,area_calibration}=evidence;
   $('model-contents').replaceChildren(
     node('p',`${evidence.model.estimator} · 训练 ${evidence.model.training_count} 笔 · 校准 ${calibration.samples} 笔 · 留出 ${validation.count} 笔`),
     node('p',`历史基线 ${formatted(validation.baseline)} · 区间覆盖 ${validation.covered} / ${validation.count} · 分布外 ${shift.outside}`),
     table(['分区','留出','误差'],validation.strata.map(item=>[item.area,item.n,formatted(item.loss)])),
+    table(['分区','校准来源','偏移','留出MAE 选/原','低估 选/原'],
+      area_calibration.areas.map(item=>[item.area,calibrationSourceLabels[item.source]||item.source,formatted(item.offset),
+        `${formatted(item.selected_loss)} / ${formatted(item.incumbent_loss)}`,
+        `${item.selected_underestimates ?? '—'} / ${item.incumbent_underestimates ?? '—'}`])),
+    node('p',area_calibration.composition_only?'全站分区占比变化、区内偏差未变：各区沿用原校准。':'区内偏差经留出窗复核后逐区选定校准。'),
     table(['漂移特征','PSI','待办'],shift.features.slice(0,4).map(item=>[item.feature,formatted(item.psi),item.live_count])));
 }
 function renderRows() {

@@ -19,6 +19,7 @@ def test_api_runs_full_business_document(monkeypatch,tmp_path):
     assert wash_response.json()['comparison']['changed']
     wash_first=before['queue'][0]['reference']
     assert wash_client.get('/api/records/'+wash_first).json()['reference']==wash_first
+    assert wash_client.get('/api/records/'+wash_first).json()['calibration']['applied']==before['queue'][0]['prediction']
     assert wash_client.get('/api/records/not-found').status_code==404
     wash_rejected=wash_client.get('/api/rejections').json()['rows']
     assert len(wash_rejected)==before['evidence']['source']['rejected']
@@ -40,6 +41,9 @@ def test_diagnostics_and_records_cite_same_training_window(monkeypatch,tmp_path)
     reference=wash_client.get('/api/plan').json()['report']['queue'][0]['reference']
     wash_detail=wash_client.get('/api/records/'+reference).json()
     assert {row['field'] for row in wash_detail['measurement_bounds']}=={row['field'] for row in wash_detail['signals']}
+    wash_evidence=wash_client.get('/api/evidence').json()
+    assert [row['area'] for row in wash_evidence['area_calibration']['areas']]==['端站组','枢纽组','区间组']
+    assert all(row['holdout_samples']>0 for row in wash_evidence['area_calibration']['areas'])
     wash_horizon=wash_client.get('/api/diagnostics').json()
     assert sum(row['observed'] for row in wash_horizon['residuals']['bands'])>25
     assert len(wash_horizon['area_impact'])==3

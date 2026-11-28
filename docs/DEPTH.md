@@ -12,6 +12,7 @@
 | M6 | depot_shift · 按历史分桶和工位构成报告分布变化 | 保洁车补水计划单 | `src/aquaroster/depot_shift/service.py` | `tests/test_depot_shift.py` |
 | M7 | fill_assignment · 按多条状态约束和可用容量形成处置单 | 保洁车补水计划单 | `src/aquaroster/fill_assignment/service.py` | `tests/test_fill_assignment.py` |
 | M8 | tank_log · 原子签发、并发拦截和 CSV 守恒导出 | 保洁车补水计划单 | `src/aquaroster/tank_log/service.py` | `tests/test_tank_log.py` |
+| M9 | cistern_backtest · 按分区选定校准来源（原校准/本区修正/借用别区） | 保洁车补水计划单 | `src/aquaroster/cistern_backtest/policy.py` | `tests/test_calibration_policy.py` |
 
 ## 陷阱登记
 
@@ -27,6 +28,8 @@
 | TRAP-44 | 分布外警戒转人工 | 显式边界验证与可定位回执 | `src/aquaroster/track_signals/service.py` | `tests/test_track_signals.py::test_ood_can_veto_a_high_point_forecast` |
 | TRAP-53 | 逐笔与批量推断一致 | 显式边界验证与可定位回执 | `src/aquaroster/water_forecast/service.py` | `tests/test_water_forecast.py::test_batch_and_singleton_agree` |
 | TRAP-54 | 上游变化更新预览指纹 | 显式边界验证与可定位回执 | `src/aquaroster/tank_log/service.py` | `tests/test_tank_log.py::test_changed_input_rejects_old_preview` |
+| TRAP-55 | 少低估但平均绝对误差变大的候选 | 显式边界验证与可定位回执 | `src/aquaroster/cistern_backtest/policy.py` | `tests/test_calibration_policy.py::test_candidate_with_fewer_underestimates_but_worse_mae_keeps_original` |
+| TRAP-56 | 只变分区占比、区内偏差未变 | 显式边界验证与可定位回执 | `src/aquaroster/cistern_backtest/policy.py` | `tests/test_calibration_policy.py::test_composition_only_shift_keeps_every_area_on_the_original` |
 
 ## 对账与不变量规则
 

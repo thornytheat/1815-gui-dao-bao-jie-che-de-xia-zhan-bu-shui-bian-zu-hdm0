@@ -9,6 +9,7 @@ from .station_intervals.service import wash_for_decision, wash_revision_chain, w
 from .track_signals.service import wash_learn_geometry, wash_signal_row, wash_support_check, wash_perturbation_paths, wash_feature_quality, wash_summarize_feature_flags
 from .water_forecast.service import wash_fit, wash_paired, wash_local_sensitivity, wash_measurement_uncertainty, wash_grouped_fit_effects, wash_attribution_breakdown, wash_scored_revisions, wash_low_high_accounts
 from .cistern_backtest.service import wash_calibrate, wash_evaluate, wash_benchmark, wash_audit_residuals, wash_reliability_points, wash_choose_operating_threshold
+from .cistern_backtest.policy import wash_select_area_calibrations
 from .depot_shift.service import wash_watch, wash_conditional_population, wash_isolate_mix, wash_paired_historical_reasons, wash_observable_shift_alerts
 from .fill_assignment.service import wash_build_plan, wash_judge, wash_affected, wash_reserve_sensitivity, wash_availability_impact
 from .tank_log.service import wash_fingerprint
@@ -39,19 +40,25 @@ class Session:
         self.calibration = wash_calibrate(wash_paired(self.model,cal_rows),wash_CLASSIFICATION)
         baseline = wash_benchmark([row.target for row in wash_training if not row.censored],wash_CLASSIFICATION)
         self.validation = wash_evaluate(wash_paired(self.model,audit_rows),self.calibration,baseline,wash_CLASSIFICATION)
+        self.calibration_policy = wash_select_area_calibrations(wash_paired(self.model,cal_rows),
+                                                                wash_paired(self.model,audit_rows),
+                                                                self.live_signals.values(),self.calibration,wash_CLASSIFICATION)
         self.shift = wash_watch(wash_training,tuple(self.live_signals.values()),self.geometry)
-        self.candidates = tuple(wash_judge(ticket,self.live_signals[ticket.reference],self.calibration,
+        self.candidates = tuple(wash_judge(ticket,self.live_signals[ticket.reference],
+                                      self.calibration_policy.calibration_for(ticket.area,self.calibration),
                                       wash_support_check(self.live_signals[ticket.reference],self.geometry,
                                                     {row.area for row in wash_training}),self.model)
                                 for ticket in self.replay.live)
         self.data_key = wash_fingerprint({'payload':self.source.digest,'window':raw_clock,
-                                     'estimator':self.model.describe(),'policy':'aquaroster-1'})
+                                     'estimator':self.model.describe(),
+                                     'calibration':self.calibration_policy.signature(),'policy':'aquaroster-1'})
 
     def evidence(self):
         return {'source': {'delivered':self.source.delivery_count,'accepted':len(self.source.rows),
                             'rejected':len(self.source.rejected),'digest':self.source.digest},
                 'replay':wash_embargo_audit(self.replay),'validation':self.validation.public(),
                 'model':self.model.describe(),'calibration':self.calibration.public(),
+                'area_calibration':self.calibration_policy.public(),
                 'geometry':self.geometry.inspect(),'shift':self.shift.public(),'as_of':self.clock.scored.isoformat()}
 
     def diagnostics(self):
@@ -87,7 +94,10 @@ class Session:
     def explain(self, reference):
         source = self.by_reference[reference]
         ticket = next(wash_item for wash_item in self.candidates if wash_item.reference==reference)
+        wash_entry = next(row for row in self.calibration_policy.areas if row.area==ticket.area)
         return {**ticket.public(),'record':source.public(),
+                'calibration':{**wash_entry.public(),'applied':round(ticket.prediction,6),
+                               'raw_forecast':round(self.model.predict(self.live_signals[reference].number),6)},
                 'revisions':wash_revision_chain(self.source.rows,reference,self.clock.scored),
                 'sensitivity':wash_local_sensitivity(self.model,self.live_signals[reference]),
                 'measurement_bounds':wash_measurement_uncertainty(self.model,wash_perturbation_paths(source,self.geometry)),
